@@ -23,3 +23,6 @@ This is an initial exploratory research tool, not a validated trading system. It
 ## Data format
 CSV with timestamp and OHLCV fields. Supported example: `time (UTC), open, high, low, close, volume`.
 All inputs remain local to the computer. GitHub Actions builds the executable from source; the application does not upload market data.
+
+
+Build pipeline: Windows portable executable is produced by GitHub Actions on pushes to `main`.
