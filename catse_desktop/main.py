@@ -74,7 +74,7 @@ class Window(QMainWindow):
    cand=[x for x in usable if x["Horizon"]==h and pd.notna(x.get("AUC"))]
    if cand:
     best=max(cand,key=lambda x:x["AUC"]); lines.append(f"{h} bars: {best['Model']} AUC={best['AUC']:.4f}; balanced accuracy={best['Balanced accuracy']:.4f}; FDR q={best.get('FDR q',float('nan')):.4f}")
-  self.summary.setPlainText("\n".join(lines)); self.descriptive.setPlainText("RETURN CORRELATION\n"+corr.round(5).to_string()+"\n\nEXPLORATORY LEAD/LAG ±5 BARS\n"+pd.DataFrame(lead).to_string(index=False))
+  self.summary.setPlainText("\n".join(lines)); self.update_charts(corr,results); self.descriptive.setPlainText("RETURN CORRELATION\n"+corr.round(5).to_string()+"\n\nEXPLORATORY LEAD/LAG ±5 BARS\n"+pd.DataFrame(lead).to_string(index=False))
   diag=[]
   for (h,name),d in preds.items(): diag.append(f"{h}-bar | {name}: {len(d['y'])} OOS predictions; mean p={pd.Series(d['probability']).mean():.4f}; mean directional net proxy={pd.Series(d['net_proxy']).mean()*10000:.3f} bps")
   self.predictions.setPlainText("\n".join(diag) if diag else "No sufficient out-of-sample predictions.")
