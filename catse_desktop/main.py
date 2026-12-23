@@ -52,7 +52,7 @@ class Window(QMainWindow):
   if any(not p for p in self.paths.values()): QMessageBox.warning(self,"Missing data","Select one CSV each for NQ, ES and YM."); return
   self.run.setEnabled(False); self.status.setText("Running audit, signature extraction and purged walk-forward validation…")
   self.job=AnalysisJob(self.paths.copy(),self.window.value(),self.stride.value(),self.folds.value(),self.cost.value())
-  self.job.done.connect(self.show); self.job.failed.connect(self.error); self.job.start()
+  self.job.done.connect(self.show_results); self.job.failed.connect(self.error); self.job.start()
  def fill_table(self,w,rows):
   w.setSortingEnabled(False)
   if not rows:w.setRowCount(0); w.setColumnCount(0); return
@@ -61,7 +61,7 @@ class Window(QMainWindow):
    for j,k in enumerate(keys):
     val=r.get(k,""); val=f"{val:.6g}" if isinstance(val,float) else val; w.setItem(i,j,QTableWidgetItem(str(val)))
   w.resizeColumnsToContents(); w.setSortingEnabled(True)
- def show(self,p):
+ def show_results(self,p):
   self.payload=p; closes,audits,corr,lead,results,preds,meta=p; self.fill_table(self.audit,audits); self.fill_table(self.validation,results)
   usable=[x for x in results if x.get("Status")=="Exploratory OOS"]
   lines=["CHATGPT CATSE v3.0 — COMPLETE RESEARCH RUN","NOT A TRADING SIGNAL OR PROOF OF PROFITABILITY","",
