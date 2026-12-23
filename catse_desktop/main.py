@@ -4,6 +4,8 @@ import pandas as pd
 from PySide6.QtCore import QThread,Signal
 from PySide6.QtWidgets import *
 from catse_desktop.engine import align_markets,descriptive_analysis,run_validation,HORIZONS
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 APP_NAME="ChatGPT CATSE v3.0"
 class AnalysisJob(QThread):
  done=Signal(object); failed=Signal(str)
@@ -25,18 +27,20 @@ class Window(QMainWindow):
    grid.addWidget(b,0,i); grid.addWidget(self.labels[s],1,i)
   v.addWidget(box); settings=QGroupBox("2 | Research configuration"); row=QHBoxLayout(settings)
   row.addWidget(QLabel("Signature window")); self.window=QSpinBox(); self.window.setRange(5,250); self.window.setValue(20); row.addWidget(self.window)
-  row.addWidget(QLabel("Stride")); self.stride=QSpinBox(); self.stride.setRange(1,20); self.stride.setValue(1); row.addWidget(self.stride)
+  row.addWidget(QLabel("Stride")); self.stride=QSpinBox(); self.stride.setRange(1,20); self.stride.setValue(5); row.addWidget(self.stride)
   row.addWidget(QLabel("Walk-forward folds")); self.folds=QSpinBox(); self.folds.setRange(3,10); self.folds.setValue(5); row.addWidget(self.folds)
   row.addWidget(QLabel("Round-trip cost (bps)")); self.cost=QDoubleSpinBox(); self.cost.setRange(0,100); self.cost.setDecimals(2); self.cost.setValue(1); row.addWidget(self.cost)
   self.run=QPushButton("RUN COMPLETE CATSE v3.0"); self.run.clicked.connect(self.start); row.addWidget(self.run); v.addWidget(settings)
   self.status=QLabel("Ready • Select synchronized historical CSV files."); v.addWidget(self.status); self.tabs=QTabWidget(); v.addWidget(self.tabs)
   self.summary=self.texttab("Executive Summary"); self.audit=self.tabletab("Data Audit"); self.descriptive=self.texttab("Cross-Asset Structure")
-  self.validation=self.tabletab("Walk-Forward Validation"); self.predictions=self.texttab("OOS Diagnostics"); self.method=self.texttab("Methodology")
+  self.validation=self.tabletab("Walk-Forward Validation"); self.predictions=self.texttab("OOS Diagnostics"); self.charts=self.make_charts(); self.method=self.texttab("Methodology")
   foot=QHBoxLayout(); ex=QPushButton("Export Full Research Report (.txt)"); ex.clicked.connect(self.export); foot.addWidget(ex); foot.addStretch(); foot.addWidget(QLabel("Local processing • No market data uploaded")); v.addLayout(foot)
   self.setStyleSheet("""QMainWindow,QWidget{background:#101923;color:#dce7f0;font-size:13px} QGroupBox{border:1px solid #42596e;border-radius:7px;margin-top:9px;padding:9px}
   QPushButton{background:#245d88;color:white;border:0;border-radius:5px;padding:10px} QPushButton:hover{background:#347cae}
   QTextEdit,QTableWidget,QSpinBox,QDoubleSpinBox{background:#192a38;color:#e4edf5;border:1px solid #40586b;padding:5px}
   QTabBar::tab{background:#1b2d3c;padding:10px 16px} QTabBar::tab:selected{background:#2a506d}""")
+ def make_charts(self):
+  page=QWidget(); layout=QVBoxLayout(page); self.figure=Figure(figsize=(11,6)); self.canvas=FigureCanvasQTAgg(self.figure); layout.addWidget(self.canvas); self.tabs.addTab(page,"Charts"); return page
  def texttab(self,n):
   w=QTextEdit(); w.setReadOnly(True); self.tabs.addTab(w,n); return w
  def tabletab(self,n):
@@ -91,6 +95,19 @@ LIMITATIONS
 • Circular-shift test is exploratory; statistical correction cannot eliminate data snooping.
 • Do not deploy live based on one run or one market period.""")
   self.status.setText(f"Complete • {len(closes):,} aligned bars • {len(results)} model/horizon rows."); self.tabs.setCurrentWidget(self.summary); self.run.setEnabled(True)
+ def update_charts(self,corr,results):
+  self.figure.clear(); ax1=self.figure.add_subplot(1,2,1); ax2=self.figure.add_subplot(1,2,2)
+  im=ax1.imshow(corr.to_numpy(),vmin=-1,vmax=1,cmap="coolwarm"); ax1.set_xticks(range(3),corr.columns); ax1.set_yticks(range(3),corr.index); ax1.set_title("Cross-asset return correlation"); self.figure.colorbar(im,ax=ax1,fraction=.046,pad=.04)
+  valid=[r for r in results if "AUC" in r and pd.notna(r["AUC"])]
+  models=list(dict.fromkeys(r["Model"] for r in valid)); horizons=sorted(set(r["Horizon"] for r in valid)); width=.8/max(1,len(models))
+  for j,m in enumerate(models):
+   vals=[]
+   for h in horizons:
+    item=next((r for r in valid if r["Model"]==m and r["Horizon"]==h),None); vals.append(item["AUC"] if item else float("nan"))
+   ax2.bar([i-.4+width/2+j*width for i in range(len(horizons))],vals,width,label=m)
+  ax2.axhline(.5,linestyle="--",linewidth=1); ax2.set_xticks(range(len(horizons)),[str(h) for h in horizons]); ax2.set_xlabel("Forecast horizon (bars)"); ax2.set_ylabel("Out-of-sample AUC"); ax2.set_ylim(0,1); ax2.set_title("Walk-forward model comparison")
+  if models: ax2.legend(fontsize=8)
+  self.figure.tight_layout(); self.canvas.draw()
  def error(self,msg):
   self.run.setEnabled(True); self.status.setText("Run failed."); self.summary.setPlainText(msg); QMessageBox.critical(self,"CATSE error",msg.splitlines()[0])
  def export(self):
