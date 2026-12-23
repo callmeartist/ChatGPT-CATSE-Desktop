@@ -20,7 +20,7 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
       - name: Build portable executable
-        run: pyinstaller --noconfirm --clean --onefile --windowed --name "ChatGPT CATSE" --collect-all PySide6 --collect-all sklearn catse_desktop/main.py
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name "ChatGPT CATSE" --collect-all PySide6 --collect-all sklearn --collect-all matplotlib catse_desktop/main.py
       - name: Upload Windows executable
         uses: actions/upload-artifact@v4
         with:
