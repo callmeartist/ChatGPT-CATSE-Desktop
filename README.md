@@ -1,28 +1,26 @@
-# ChatGPT CATSE Desktop
+# ChatGPT CATSE Desktop — v3.0
 
-Windows desktop research workstation for the Cross-Asset Temporal Signature Engine (NQ / ES / YM).
+Final integrated local Windows research workstation for NQ / ES / YM.
 
-## Download and run
-1. Open **Actions** and select the latest successful **Build Windows App** run.
-2. Download the `ChatGPT-CATSE-Windows` artifact, extract it, and run `ChatGPT CATSE.exe`.
-3. Select your NQ, ES and YM CSV files and click **Run analysis**.
+## Download
+Open Actions, select the latest successful Build Windows App run, download the ChatGPT-CATSE-Windows artifact, extract it, and run ChatGPT CATSE.exe. Python is not required on the target PC.
 
-The first build is a portable Windows executable; no Python installation is required on the target laptop.
+## Workflow
+Select one CSV per market. CSVs need a timestamp (preferably time (UTC)) and OHLCV columns. Configure the trailing signature window, stride, expanding walk-forward folds and assumed round-trip cost. Run the complete workflow and inspect Data Audit, Cross-Asset Structure, Walk-Forward Validation, OOS Diagnostics and Methodology. Export the full report as text.
 
-## Current scope
-- Local CSV import with ALERTSIFY-style OHLCV columns
-- UTC timestamp normalization and exact common-bar alignment
-- Basic OHLCV quality audit
-- Return correlation and exploratory ±5-bar lead/lag scan
-- A normalized cumulative-path signed-area proxy
-- Forward-return associations and plain-text report export
+## Included research
+- UTC normalization, OHLCV audit, exact common timestamp alignment; no forward-fill.
+- Return correlations and exploratory +/-5-bar lead/lag scan.
+- Three-dimensional piecewise-linear path signature through order 3: 3 first-order, 9 second-order and 27 third-order coordinates.
+- Antisymmetric second-order Levy-area terms for each market pair.
+- NQ-only, cross-asset and CATSE signature model families.
+- Regularized logistic regression with fold-local standardization.
+- Expanding chronological walk-forward folds with target-horizon purge.
+- AUC, balanced accuracy, Brier, log loss, directional return proxy, circular block bootstrap interval, circular-shift permutation diagnostic and Benjamini-Hochberg q-values.
 
-## Research integrity
-This is an initial exploratory research tool, not a validated trading system. It does not yet implement a full purged walk-forward framework, bootstrap/permutation inference, FDR correction, realistic execution simulation, or contract-roll adjustment. No output should be interpreted as proof of a profitable edge.
+## Important
+At time t, predictors use trailing/present information only; target is future NQ close-to-close return over 5, 15 or 30 bars. Use 1-minute data if bars should equal minutes. Files stay on the local PC.
 
-## Data format
-CSV with timestamp and OHLCV fields. Supported example: `time (UTC), open, high, low, close, volume`.
-All inputs remain local to the computer. GitHub Actions builds the executable from source; the application does not upload market data.
+This is research software, not a trading signal or proof of profitability. The directional return statistic is a close-to-close proxy, not an execution simulator. Use multi-year synchronized contract-roll-aware data, separate RTH/ETH validation and a final untouched holdout. Statistical tests do not eliminate data-snooping risk.
 
-
-Build pipeline: Windows portable executable is produced by GitHub Actions on pushes to `main`.
+GitHub Actions runs tests and builds the portable Windows executable on pushes to main.
