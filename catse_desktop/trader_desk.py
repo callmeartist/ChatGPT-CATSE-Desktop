@@ -161,7 +161,8 @@ class TraderDesk(QWidget):
             QMessageBox.warning(self,"Daily guard active","The daily risk guard is active. No new trade was saved."); self.calculate(); return
         r=self.last_calculation
         tid=self.store.add(self.symbol.currentText(),self.side.currentText(),self.entry.value(),self.stop.value(),self.target.value(),r["contracts"],r["actual_risk"],r["reward_risk"],self.setup.text().strip(),self.notes.toPlainText().strip())
-        self.setup.clear(); self.notes.clear(); self.refresh(); self.guard_label.setText(f"Trade #{tid} saved locally. Add realised P&L after closing."); self.calculate()
+        self.setup.clear(); self.notes.clear(); self.last_calculation=None; self.save_button.setEnabled(False)
+        self.refresh(); self.guard_label.setText(f"Trade #{tid} saved locally. Add realised P&L after closing, then calculate the next plan.")
     def select_trade(self):
         rows=self.table.selectionModel().selectedRows()
         self.selected_trade_id=int(self.table.item(rows[0].row(),0).text()) if rows else None
