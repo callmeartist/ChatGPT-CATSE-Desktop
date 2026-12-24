@@ -4,6 +4,7 @@ import pandas as pd
 from PySide6.QtCore import QThread,Signal
 from PySide6.QtWidgets import *
 from catse_desktop.engine import align_markets,descriptive_analysis,run_validation,HORIZONS
+from catse_desktop.trader_desk import TraderDesk
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 APP_NAME="ChatGPT CATSE v3.0"
@@ -32,6 +33,7 @@ class Window(QMainWindow):
   row.addWidget(QLabel("Round-trip cost (bps)")); self.cost=QDoubleSpinBox(); self.cost.setRange(0,100); self.cost.setDecimals(2); self.cost.setValue(1); row.addWidget(self.cost)
   self.run=QPushButton("RUN COMPLETE CATSE v3.0"); self.run.clicked.connect(self.start); row.addWidget(self.run); v.addWidget(settings)
   self.status=QLabel("Ready • Select synchronized historical CSV files."); v.addWidget(self.status); self.tabs=QTabWidget(); v.addWidget(self.tabs)
+  self.trader_desk=TraderDesk(); self.tabs.addTab(self.trader_desk,"Trader Desk")
   self.summary=self.texttab("Executive Summary"); self.audit=self.tabletab("Data Audit"); self.descriptive=self.texttab("Cross-Asset Structure")
   self.validation=self.tabletab("Walk-Forward Validation"); self.predictions=self.texttab("OOS Diagnostics"); self.charts=self.make_charts(); self.method=self.texttab("Methodology")
   foot=QHBoxLayout(); ex=QPushButton("Export Full Research Report (.txt)"); ex.clicked.connect(self.export); foot.addWidget(ex); foot.addStretch(); foot.addWidget(QLabel("Local processing • No market data uploaded")); v.addLayout(foot)
