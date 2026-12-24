@@ -23,3 +23,9 @@ def test_journal_persists_and_updates_result(tmp_path):
     store.set_result(tid,42.5)
     row=store.recent(1)[0]
     assert row[0]==tid and row[2]=="MNQ" and row[-1]==42.5
+
+def test_round_trip_costs_reduce_net_reward_risk():
+    r=calculate_position(10000,0.5,100,99,103,1,10,2,10,3,"Long")
+    assert r["price_reward_risk"]==3
+    assert round(r["reward_risk"],6)==round(28/12,6)
+    assert r["allowed_by_calculator"] is False
