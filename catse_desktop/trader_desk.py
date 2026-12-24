@@ -26,19 +26,20 @@ def calculate_position(equity,risk_pct,entry,stop,target,tick_size,tick_value,ro
     if min(entry,stop,target)<=0: raise ValueError("Entry, stop and target must be positive prices.")
     geometry_ok=(stop<entry<target) if side=="Long" else (target<entry<stop)
     stop_distance=abs(entry-stop); target_distance=abs(target-entry)
-    rr=target_distance/stop_distance if stop_distance else 0.0
+    price_rr=target_distance/stop_distance if stop_distance else 0.0
     budget=equity*risk_pct/100.0
     risk_contract=(stop_distance/tick_size)*tick_value+round_trip_cost
     raw=math.floor(budget/risk_contract) if risk_contract>0 else 0
     qty=min(raw,int(max_contracts))
     actual=qty*risk_contract
     reward_contract=(target_distance/tick_size)*tick_value-round_trip_cost
+    rr=reward_contract/risk_contract if risk_contract>0 else 0.0
     reasons=[]
     if not geometry_ok: reasons.append("Entry, stop and target are not correctly ordered for this side.")
     if rr<minimum_rr: reasons.append(f"Reward/risk is below the {minimum_rr:.2f}:1 minimum.")
     if qty<1: reasons.append("Risk budget is too small for one contract at this stop distance.")
     if raw>max_contracts: reasons.append(f"Contract count capped at {max_contracts}.")
-    return {"risk_budget":budget,"stop_distance":stop_distance,"risk_per_contract":risk_contract,"contracts":qty,"actual_risk":actual,"reward_risk":rr,"estimated_gross_reward":qty*reward_contract,"geometry_ok":geometry_ok,"allowed_by_calculator":geometry_ok and rr>=minimum_rr and qty>=1,"reasons":reasons}
+    return {"risk_budget":budget,"stop_distance":stop_distance,"risk_per_contract":risk_contract,"contracts":qty,"actual_risk":actual,"reward_risk":rr,"price_reward_risk":price_rr,"estimated_gross_reward":qty*reward_contract,"geometry_ok":geometry_ok,"allowed_by_calculator":geometry_ok and rr>=minimum_rr and qty>=1,"reasons":reasons}
 
 def database_path():
     folder=Path(os.environ.get("APPDATA",Path.home()))/"ChatGPTCATSE"
@@ -152,7 +153,9 @@ class TraderDesk(QWidget):
         except Exception as exc:
             self.last_calculation=None; self.save_button.setEnabled(False); self.result_label.setText("Cannot calculate: "+str(exc))
     def save_trade(self):
-        if not self.last_calculation or not self.last_calculation["allowed_by_calculator"]: return
+        # Recalculate from the current field values; never save a stale plan.
+        self.calculate()
+        if not self.last_calculation or not self.last_calculation["allowed_by_calculator"] or not self.save_button.isEnabled(): return
         stats=self.store.daily_stats(self.loss_streak_limit.value()); daily_limit=self.equity.value()*self.daily_limit_pct.value()/100
         if stats["pnl"]<=-daily_limit or stats["streak_limit_hit"]:
             QMessageBox.warning(self,"Daily guard active","The daily risk guard is active. No new trade was saved."); self.calculate(); return
