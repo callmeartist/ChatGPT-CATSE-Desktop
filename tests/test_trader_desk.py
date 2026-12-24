@@ -1,0 +1,25 @@
+from catse_desktop.trader_desk import calculate_position, TradeStore
+
+def test_position_size_and_risk_budget():
+    r=calculate_position(10000,0.5,20000,19990,20030,0.25,5,0,10,3,"Long")
+    assert r["contracts"]==2
+    assert r["risk_budget"]==50
+    assert r["actual_risk"]==400
+    assert r["allowed_by_calculator"] is True
+
+def test_rejects_less_than_three_to_one():
+    r=calculate_position(10000,0.5,20000,19990,20020,0.25,5,side="Long")
+    assert r["reward_risk"]==2
+    assert r["allowed_by_calculator"] is False
+
+def test_rejects_wrong_trade_geometry():
+    r=calculate_position(10000,0.5,20000,20010,20030,0.25,5,side="Long")
+    assert r["geometry_ok"] is False
+    assert r["allowed_by_calculator"] is False
+
+def test_journal_persists_and_updates_result(tmp_path):
+    store=TradeStore(tmp_path/"journal.sqlite3")
+    tid=store.add("MNQ","Long",20000,19990,20030,1,20,3,"sweep","test")
+    store.set_result(tid,42.5)
+    row=store.recent(1)[0]
+    assert row[0]==tid and row[2]=="MNQ" and row[-1]==42.5
