@@ -1,15 +1,15 @@
 from catse_desktop.trader_desk import calculate_position, TradeStore
 
 def test_position_size_and_risk_budget():
-    r=calculate_position(10000,0.5,20000,19990,20030,0.25,5,0,10,3,"Long")
-    assert r["contracts"]==2
+    r=calculate_position(10000,0.5,20000,19999.5,20001.5,0.25,5,0,10,3,"Long")
+    assert r["contracts"]==5
     assert r["risk_budget"]==50
-    assert r["actual_risk"]==400
+    assert r["actual_risk"]==50
     assert r["allowed_by_calculator"] is True
 
 def test_rejects_less_than_three_to_one():
-    r=calculate_position(10000,0.5,20000,19990,20020,0.25,5,side="Long")
-    assert r["reward_risk"]==2
+    r=calculate_position(10000,0.5,20000,19999.5,20000.5,0.25,5,side="Long")
+    assert r["reward_risk"]==1
     assert r["allowed_by_calculator"] is False
 
 def test_rejects_wrong_trade_geometry():
